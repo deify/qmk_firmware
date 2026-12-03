@@ -28,5 +28,5 @@ Enter the bootloader in 3 ways:
 ## Bluetooth
 
 * Cable/Bluetooth slider selects the connection, Mac/Win slider selects the base layer
-* Fn1 + 1/2/3: Bluetooth profile, hold for 3 s to pair (the key flashes blue)
+* Fn1 + Q/W/E: Bluetooth profile, hold for 3 s to pair (the key flashes blue)
 * Fn1 + B: battery level on the number row

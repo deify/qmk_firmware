@@ -14,7 +14,10 @@
  *   Backlight off   : Esc (and the Mod4 lock numpad) stay lit like the Caps Lock LED
  *                     (on Bluetooth until the keyboard goes to sleep)
  *   Fn + Esc        : ^ (the K6 has no separate ^ key)
- *   Fn1 + 1/2/3     : Bluetooth profile (hold 3 s to pair), Fn1 + B: battery level
+ *   Fn1             : functions as printed on the keycaps (number row, Q/W/E, P/Ue/+);
+ *                     Fn1 + Q/W/E: Bluetooth profile (hold 3 s to pair), Fn1 + B: battery level
+ *                     Fn1 + Tab/Caps: next/prev effect, R/F: hue, T/G: saturation, Z/H: speed,
+ *                     O: screenshot, light key: backlight on/off
  *   Fn2 + 1..=      : F1..F12, Fn2 + Backspace: bootloader
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
@@ -112,17 +115,17 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  _______,  _______,  _______),
 
 [MAC_FN] = LAYOUT_iso(
-     N_CIRC,   BT_PRF1,  BT_PRF2,  BT_PRF3,  KC_MCTL,  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
-     UG_TOGG,  UG_NEXT,  UG_VALU,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  _______,  _______,  SGUI(KC_4),KC_INS,  _______,  _______,  KC_END,
-     _______,  UG_PREV,  UG_VALD,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            KC_BRIU,
-     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  KC_BRID,
+     N_CIRC,   KC_BRIU,  KC_BRID,  KC_MCTL,  KC_LPAD,  UG_VALU,  UG_VALD,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
+     UG_NEXT,  BT_PRF1,  BT_PRF2,  BT_PRF3,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  SGUI(KC_4),KC_INS,   KC_DEL,   KC_END,   _______,  KC_END,
+     UG_PREV,  _______,  _______,  _______,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
+     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
      _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______,  _______,  _______),
 
 [WIN_FN] = LAYOUT_iso(
-     N_CIRC,   BT_PRF1,  BT_PRF2,  BT_PRF3,  G(KC_TAB),UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
-     UG_TOGG,  UG_NEXT,  UG_VALU,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  _______,  _______,  KC_PSCR,  KC_INS,   _______,  _______,  KC_END,
-     _______,  UG_PREV,  UG_VALD,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            KC_BRIU,
-     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  KC_BRID,
+     N_CIRC,   KC_BRIU,  KC_BRID,  G(KC_TAB),G(KC_E),  UG_VALU,  UG_VALD,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
+     UG_NEXT,  BT_PRF1,  BT_PRF2,  BT_PRF3,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  KC_PSCR,  KC_INS,   KC_DEL,   KC_END,   _______,  KC_END,
+     UG_PREV,  _______,  _______,  _______,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
+     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
      _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______,  _______,  _______),
 
 [FN2] = LAYOUT_iso(
@@ -546,22 +549,38 @@ static const uint8_t numpad_leds[] = {22, 23, 24, 36, 37, 38, 52, 53, 54, 62}; /
 static const uint8_t qwertz_leds[] = {16, 17, 18, 19, 20, 21};                 // printed Q W E R T Z
 static const uint8_t neo_leds[]    = {51, 18, 24};                             // printed N E O
 
-static rgb_t indicator_rgb(uint8_t hue, uint8_t sat) {
-    hsv_t hsv = {hue, sat, rgb_matrix_get_val()};
-    return hsv_to_rgb(hsv);
+// The K6's green LEDs are much weaker than red/blue, so hue-based cyan/orange render as blue/red.
+// Use explicit, green-heavy colours at full scale and dim them with the (CIE-corrected) brightness.
+#ifndef IND_COLOR_NEO
+#    define IND_COLOR_NEO {0, 255, 90} // cyan
+#endif
+#ifndef IND_COLOR_QWERTZ
+#    define IND_COLOR_QWERTZ {255, 200, 0} // orange
+#endif
+#ifndef IND_COLOR_MOD4
+#    define IND_COLOR_MOD4 {0, 255, 0} // green
+#endif
+
+static rgb_t scale_rgb(rgb_t c, uint8_t val) {
+    const rgb_t v = hsv_to_rgb((hsv_t){0, 0, val}); // CIE-corrected brightness as r=g=b
+    return (rgb_t){c.r * v.r / 255, c.g * v.r / 255, c.b * v.r / 255};
+}
+
+static rgb_t layout_rgb(bool neo, uint8_t val) {
+    const rgb_t c = neo ? (rgb_t)IND_COLOR_NEO : (rgb_t)IND_COLOR_QWERTZ;
+    return scale_rgb(c, val);
 }
 
 // Runs before the board's Bluetooth pairing/battery indicators, which draw on top.
 bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     const bool  neo = neo_active();
-    const rgb_t c   = neo ? indicator_rgb(132, 255) : indicator_rgb(21, 255); // cyan : orange
+    const rgb_t c   = layout_rgb(neo, rgb_matrix_get_val());
 
     if (layout_shown()) {
         for (uint8_t i = led_min; i < led_max; i++) {
             rgb_matrix_set_color(i, 0, 0, 0);
         }
-        hsv_t          hsv  = {neo ? 132 : 21, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
-        const rgb_t    g    = hsv_to_rgb(hsv);
+        const rgb_t    g    = layout_rgb(neo, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS);
         const uint8_t *leds = neo ? neo_leds : qwertz_leds;
         const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
         for (uint8_t i = 0; i < n; i++) {
@@ -579,7 +598,7 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
 
     if (neo && mod4_locked) {
-        const rgb_t g = indicator_rgb(85, 255);
+        const rgb_t g = scale_rgb((rgb_t)IND_COLOR_MOD4, rgb_matrix_get_val());
         for (uint8_t i = 0; i < sizeof(numpad_leds); i++) {
             RGB_MATRIX_INDICATOR_SET_COLOR(numpad_leds[i], g.r, g.g, g.b);
         }

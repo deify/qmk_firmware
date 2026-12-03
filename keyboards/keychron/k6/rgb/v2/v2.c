@@ -62,6 +62,11 @@ static inline uint8_t number_row_led(uint8_t n) {
     return g_led_config.matrix_co[0][1 + n];
 }
 
+// Bluetooth profile keys Q/W/E
+static inline uint8_t profile_led(uint8_t n) {
+    return g_led_config.matrix_co[1][1 + n];
+}
+
 static void send_mode_to_module(void) {
     if (bt_mode) {
         iton_bt_switch_profile(bt_profile);
@@ -232,7 +237,7 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
             rgb_matrix_set_color(i, 0, 0, 0);
         }
         if (bt_led_state == 2 || (timer_elapsed(bt_led_timer) % 500) < 250) {
-            RGB_MATRIX_INDICATOR_SET_COLOR(number_row_led(bt_profile), 0, 0, 255);
+            RGB_MATRIX_INDICATOR_SET_COLOR(profile_led(bt_profile), 0, 0, 255);
         }
         return true;
     }
@@ -260,7 +265,7 @@ bool rgb_matrix_indicators_advanced_kb(uint8_t led_min, uint8_t led_max) {
     }
     // Low battery: the profile key blinks red for 0.6 s every 4 s.
     if (bt_batt_level == batt_below_30 && (timer_read() % 4000) < 600) {
-        RGB_MATRIX_INDICATOR_SET_COLOR(number_row_led(bt_profile), 255, 0, 0);
+        RGB_MATRIX_INDICATOR_SET_COLOR(profile_led(bt_profile), 255, 0, 0);
     }
     return true;
 }
