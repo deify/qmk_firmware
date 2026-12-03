@@ -1,0 +1,447 @@
+/* Keychron K3 Pro ISO RGB - NEO2 (default) + QWERTZ (fallback)
+ *
+ * Host OS keyboard layout must be "German" (Windows: Deutsch, macOS: Deutsch).
+ * The firmware translates NEO2 layers 1-4 into German-QWERTZ key presses.
+ *
+ *   Mac/Win slider  : selects OS key mapping (as before)
+ *   Fn + Space      : toggle NEO2 <-> QWERTZ (stored in EEPROM)
+ *   Esc + light key : cyan = NEO2, orange = QWERTZ
+ *   On toggle       : for 1.5 s only the N E O / Q W E R T Z keycaps glow green
+ *   Caps / #        : Mod3 (NEO layer 3, symbols)
+ *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
+ *   Both Shifts     : Caps Lock (NEO mode)
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 2 of the License, or
+ * (at your option) any later version.
+ */
+
+#include QMK_KEYBOARD_H
+#ifdef KC_BLUETOOTH_ENABLE
+#    include "transport.h"
+#    include "battery.h"
+#endif
+
+// clang-format off
+// MAC_QWERTZ=0 / WIN_QWERTZ=2 match what Keychron's DIP handler requests (see default_layer_state_set_user).
+enum layers {
+    MAC_QWERTZ,
+    MAC_NEO,
+    WIN_QWERTZ,
+    WIN_NEO,
+    NEO_L3,
+    NEO_L4,
+    MAC_FN, // must match FN_KEY1 in config.h
+    WIN_FN, // must match FN_KEY2 in config.h
+};
+
+enum custom_keycodes {
+    NEO_TOG = NEW_SAFE_RANGE,
+    N_MOD4,
+
+    // NEO layer-1 keys whose Shift (layer 2) output differs from German QWERTZ
+    N_FIRST,
+    N_CIRC = N_FIRST,
+    N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8, N_9, N_0,
+    N_MINS, N_GRV, N_SS, N_ACUT, N_COMM, N_DOT,
+    N_LAST = N_DOT,
+
+    // Characters whose key sequence differs between macOS and Windows
+    NX_FIRST,
+    NX_CIRC = NX_FIRST, NX_GRV, NX_TILD, NX_LBRC, NX_RBRC, NX_LCBR, NX_RCBR, NX_BSLS, NX_PIPE, NX_AT,
+    NX_ELLP, NX_SUP1, NX_SUP2, NX_SUP3, NX_RSAQ, NX_LSAQ, NX_CENT, NX_YEN, NX_SLQU, NX_LSQU, NX_RSQU,
+    NX_FORD, NX_MORD, NX_MDDT, NX_PND, NX_CURR, NX_IEXL, NX_IQUE, NX_UNDO,
+    NX_LAST = NX_UNDO,
+};
+
+const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
+[MAC_QWERTZ] = LAYOUT_iso_85(
+     KC_ESC,   KC_BRID,  KC_BRIU,  KC_MCTL,  KC_LPAD,  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_SNAP,  KC_DEL,   UG_NEXT,
+     KC_GRV,   KC_1,     KC_2,     KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,     KC_MINS,  KC_EQL,   KC_BSPC,            KC_PGUP,
+     KC_TAB,   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,     KC_LBRC,  KC_RBRC,  KC_ENT,             KC_PGDN,
+     KC_CAPS,  KC_A,     KC_S,     KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,  KC_QUOT,            KC_BSLS,            KC_HOME,
+     KC_LSFT,  KC_NUBS,  KC_Z,     KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,   KC_SLSH,            KC_RSFT,  KC_UP,    KC_END,
+     KC_LCTL,  KC_LOPTN, KC_LCMMD,                               KC_SPC,                                 KC_RCMMD,MO(MAC_FN),KC_RCTL,  KC_LEFT,  KC_DOWN,  KC_RGHT),
+
+/* NEO2 layer 1 expressed as German-QWERTZ keycodes (e.g. NEO "z" = KC_Y, "ü" = KC_LBRC) */
+[MAC_NEO] = LAYOUT_iso_85(
+     KC_ESC,   KC_BRID,  KC_BRIU,  KC_MCTL,  KC_LPAD,  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_SNAP,  KC_DEL,   UG_NEXT,
+     N_CIRC,   N_1,      N_2,      N_3,      N_4,      N_5,      N_6,      N_7,      N_8,      N_9,      N_0,      N_MINS,   N_GRV,    KC_BSPC,            KC_PGUP,
+     KC_TAB,   KC_X,     KC_V,     KC_L,     KC_C,     KC_W,     KC_K,     KC_H,     KC_G,     KC_F,     KC_Q,     N_SS,     N_ACUT,   KC_ENT,             KC_PGDN,
+     MO(NEO_L3),KC_U,    KC_I,     KC_A,     KC_E,     KC_O,     KC_S,     KC_N,     KC_R,     KC_T,     KC_D,     KC_Z,               MO(NEO_L3),         KC_HOME,
+     KC_LSFT,  N_MOD4,   KC_LBRC,  KC_SCLN,  KC_QUOT,  KC_P,     KC_Y,     KC_B,     KC_M,     N_COMM,   N_DOT,    KC_J,               KC_RSFT,  KC_UP,    KC_END,
+     KC_LCTL,  KC_LOPTN, KC_LCMMD,                               KC_SPC,                                 N_MOD4,  MO(MAC_FN),KC_RCTL,  KC_LEFT,  KC_DOWN,  KC_RGHT),
+
+[WIN_QWERTZ] = LAYOUT_iso_85(
+     KC_ESC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   KC_PSCR,  KC_DEL,   UG_NEXT,
+     KC_GRV,   KC_1,     KC_2,     KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,     KC_MINS,  KC_EQL,   KC_BSPC,            KC_PGUP,
+     KC_TAB,   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,     KC_LBRC,  KC_RBRC,  KC_ENT,             KC_PGDN,
+     KC_CAPS,  KC_A,     KC_S,     KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,  KC_QUOT,            KC_BSLS,            KC_HOME,
+     KC_LSFT,  KC_NUBS,  KC_Z,     KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,   KC_SLSH,            KC_RSFT,  KC_UP,    KC_END,
+     KC_LCTL,  KC_LGUI,  KC_LALT,                                KC_SPC,                                 KC_RALT, MO(WIN_FN),KC_RCTL,  KC_LEFT,  KC_DOWN,  KC_RGHT),
+
+[WIN_NEO] = LAYOUT_iso_85(
+     KC_ESC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   KC_PSCR,  KC_DEL,   UG_NEXT,
+     N_CIRC,   N_1,      N_2,      N_3,      N_4,      N_5,      N_6,      N_7,      N_8,      N_9,      N_0,      N_MINS,   N_GRV,    KC_BSPC,            KC_PGUP,
+     KC_TAB,   KC_X,     KC_V,     KC_L,     KC_C,     KC_W,     KC_K,     KC_H,     KC_G,     KC_F,     KC_Q,     N_SS,     N_ACUT,   KC_ENT,             KC_PGDN,
+     MO(NEO_L3),KC_U,    KC_I,     KC_A,     KC_E,     KC_O,     KC_S,     KC_N,     KC_R,     KC_T,     KC_D,     KC_Z,               MO(NEO_L3),         KC_HOME,
+     KC_LSFT,  N_MOD4,   KC_LBRC,  KC_SCLN,  KC_QUOT,  KC_P,     KC_Y,     KC_B,     KC_M,     N_COMM,   N_DOT,    KC_J,               KC_RSFT,  KC_UP,    KC_END,
+     KC_LCTL,  KC_LGUI,  KC_LALT,                                KC_SPC,                                 N_MOD4,  MO(WIN_FN),KC_RCTL,  KC_LEFT,  KC_DOWN,  KC_RGHT),
+
+/* NEO2 layer 3 (Mod3): ¹²³›‹¢¥‚‘’  …_[]^!<>=&  \/{}*?()-:@  #$|~`+%"';  (KC_NO = not typeable via German layout) */
+[NEO_L3] = LAYOUT_iso_85(
+     _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+     KC_NO,    NX_SUP1,   NX_SUP2,   NX_SUP3,   NX_RSAQ,   NX_LSAQ,   NX_CENT,   NX_YEN,    NX_SLQU,   NX_LSQU,   NX_RSQU,   KC_SLSH,  KC_NO,    _______,            _______,
+     _______,  NX_ELLP,   S(KC_SLSH),NX_LBRC,  NX_RBRC,   NX_CIRC,   S(KC_1),  KC_NUBS,  S(KC_NUBS),S(KC_0), S(KC_6),  KC_NO,    KC_NO,    _______,            _______,
+     _______,  NX_BSLS,   S(KC_7),  NX_LCBR,   NX_RCBR,   S(KC_RBRC),S(KC_MINS),S(KC_8),S(KC_9),  KC_SLSH,  S(KC_DOT),NX_AT,               _______,            _______,
+     _______,  _______,  KC_BSLS,  S(KC_4),  NX_PIPE,   NX_TILD,   NX_GRV,    KC_RBRC,  S(KC_5),  S(KC_2),  S(KC_BSLS),S(KC_COMM),         _______,  _______,  _______,
+     _______,  _______,  _______,                                _______,                                _______,  _______,  _______,  _______,  _______,  _______),
+
+/* NEO2 layer 4 (Mod4): navigation left, number block right, Space = 0 */
+[NEO_L4] = LAYOUT_iso_85(
+     _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+     KC_NO,    NX_FORD,   NX_MORD,   KC_NO,    KC_NO,    NX_MDDT,   NX_PND,    NX_CURR,   KC_TAB,   S(KC_7),  S(KC_RBRC),KC_SLSH, KC_NO,    _______,            _______,
+     _______,  KC_PGUP,  KC_BSPC,  KC_UP,    KC_DEL,   KC_PGDN,  NX_IEXL,   KC_7,     KC_8,     KC_9,     KC_RBRC,  KC_SLSH,  KC_NO,    _______,            _______,
+     _______,  KC_HOME,  KC_LEFT,  KC_DOWN,  KC_RGHT,  KC_END,   NX_IQUE,   KC_4,     KC_5,     KC_6,     KC_COMM,  KC_DOT,             _______,            _______,
+     _______,  _______,  KC_ESC,   KC_TAB,   KC_INS,   KC_ENT,   NX_UNDO,   S(KC_DOT),KC_1,     KC_2,     KC_3,     S(KC_COMM),         _______,  _______,  _______,
+     _______,  _______,  _______,                                KC_0,                                   _______,  _______,  _______,  _______,  _______,  _______),
+
+[MAC_FN] = LAYOUT_iso_85(
+     KC_TRNS,  KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   KC_TRNS,  KC_TRNS,  UG_TOGG,
+     KC_TRNS,  BT_HST1,  BT_HST2,  BT_HST3,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,
+     UG_TOGG,  UG_NEXT,  UG_VALU,  UG_HUEU,  UG_SATU,  UG_SPDU,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,
+     KC_TRNS,  UG_PREV, UG_VALD,  UG_HUED,  UG_SATD,  UG_SPDD,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,            KC_TRNS,
+     KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  BAT_LVL,  NK_TOGG,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,  KC_TRNS,  KC_TRNS,
+     KC_TRNS,  KC_TRNS,  KC_TRNS,                                NEO_TOG,                                KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS),
+
+[WIN_FN] = LAYOUT_iso_85(
+     KC_TRNS,  KC_BRID,  KC_BRIU,  KC_TASK,  KC_FILE,  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_TRNS,  KC_TRNS,  UG_TOGG,
+     KC_TRNS,  BT_HST1,  BT_HST2,  BT_HST3,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,
+     UG_TOGG,  UG_NEXT,  UG_VALU,  UG_HUEU,  UG_SATU,  UG_SPDU,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,
+     KC_TRNS,  UG_PREV, UG_VALD,  UG_HUED,  UG_SATD,  UG_SPDD,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,            KC_TRNS,
+     KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  BAT_LVL,  NK_TOGG,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,            KC_TRNS,  KC_TRNS,  KC_TRNS,
+     KC_TRNS,  KC_TRNS,  KC_TRNS,                                NEO_TOG,                                KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS,  KC_TRNS),
+};
+// clang-format on
+
+/* ---------- Output encoding ----------
+ * Plain QMK keycodes (incl. modifier chords like A(KC_Q)) occupy < 0x2000.
+ * DEADSP(kc): tap a dead key followed by Space to get the literal character.
+ * ALTC(n)   : Windows Alt+Numpad code 0<n> (Windows-1252), works without extra software.
+ */
+#define DEADSP_FLAG 0x4000
+#define ALTC_FLAG 0x8000
+#define DEADSP(kc) (DEADSP_FLAG | (kc))
+#define ALTC(n) (ALTC_FLAG | (n))
+
+typedef struct {
+    uint16_t mac;
+    uint16_t win;
+} os_out_t;
+
+// clang-format off
+// Layer 2 outputs for N_* keys (macOS German / Windows German)
+static const os_out_t shift_out[] = {
+    [N_CIRC - N_FIRST] = {KC_NO,              KC_NO},              // ˇ (dead caron) n/a
+    [N_1    - N_FIRST] = {S(KC_GRV),          S(KC_GRV)},          // °
+    [N_2    - N_FIRST] = {S(KC_3),            S(KC_3)},            // §
+    [N_3    - N_FIRST] = {KC_NO,              KC_NO},              // ℓ n/a
+    [N_4    - N_FIRST] = {S(A(KC_Q)),         ALTC(187)},          // »
+    [N_5    - N_FIRST] = {A(KC_Q),            ALTC(171)},          // «
+    [N_6    - N_FIRST] = {S(KC_4),            S(KC_4)},            // $
+    [N_7    - N_FIRST] = {A(KC_E),            RALT(KC_E)},         // €
+    [N_8    - N_FIRST] = {A(KC_GRV),          ALTC(132)},          // „
+    [N_9    - N_FIRST] = {A(KC_2),            ALTC(147)},          // “
+    [N_0    - N_FIRST] = {S(A(KC_2)),         ALTC(148)},          // ”
+    [N_MINS - N_FIRST] = {S(A(KC_SLSH)),      ALTC(151)},          // —
+    [N_GRV  - N_FIRST] = {KC_NO,              KC_NO},              // ¸ (dead cedilla) n/a
+    [N_SS   - N_FIRST] = {KC_NO,              RALT(S(KC_MINS))},   // ẞ
+    [N_ACUT - N_FIRST] = {A(KC_N),            KC_NO},              // ~ (dead tilde)
+    [N_COMM - N_FIRST] = {A(KC_SLSH),         ALTC(150)},          // –
+    [N_DOT  - N_FIRST] = {A(KC_LBRC),         ALTC(149)},          // •
+};
+
+// Layer 1 (unshifted) keycodes for N_* keys
+static const uint16_t base_out[] = {
+    [N_CIRC - N_FIRST] = KC_GRV,     // ^ (dead)
+    [N_1    - N_FIRST] = KC_1,
+    [N_2    - N_FIRST] = KC_2,
+    [N_3    - N_FIRST] = KC_3,
+    [N_4    - N_FIRST] = KC_4,
+    [N_5    - N_FIRST] = KC_5,
+    [N_6    - N_FIRST] = KC_6,
+    [N_7    - N_FIRST] = KC_7,
+    [N_8    - N_FIRST] = KC_8,
+    [N_9    - N_FIRST] = KC_9,
+    [N_0    - N_FIRST] = KC_0,
+    [N_MINS - N_FIRST] = KC_SLSH,    // -
+    [N_GRV  - N_FIRST] = S(KC_EQL),  // ` (dead)
+    [N_SS   - N_FIRST] = KC_MINS,    // ß
+    [N_ACUT - N_FIRST] = KC_EQL,     // ´ (dead)
+    [N_COMM - N_FIRST] = KC_COMM,
+    [N_DOT  - N_FIRST] = KC_DOT,
+};
+
+static const os_out_t special_out[] = {
+    [NX_CIRC - NX_FIRST] = {DEADSP(KC_GRV),     DEADSP(KC_GRV)},     // ^
+    [NX_GRV  - NX_FIRST] = {DEADSP(S(KC_EQL)),  DEADSP(S(KC_EQL))},  // `
+    [NX_TILD - NX_FIRST] = {DEADSP(A(KC_N)),    RALT(KC_RBRC)},      // ~
+    [NX_LBRC - NX_FIRST] = {A(KC_5),            RALT(KC_8)},         // [
+    [NX_RBRC - NX_FIRST] = {A(KC_6),            RALT(KC_9)},         // ]
+    [NX_LCBR - NX_FIRST] = {A(KC_8),            RALT(KC_7)},         // {
+    [NX_RCBR - NX_FIRST] = {A(KC_9),            RALT(KC_0)},         // }
+    [NX_BSLS - NX_FIRST] = {S(A(KC_7)),         RALT(KC_MINS)},      // backslash
+    [NX_PIPE - NX_FIRST] = {A(KC_7),            RALT(KC_NUBS)},      // |
+    [NX_AT   - NX_FIRST] = {A(KC_L),            RALT(KC_Q)},         // @
+    [NX_ELLP - NX_FIRST] = {A(KC_DOT),          ALTC(133)},          // …
+    [NX_SUP1 - NX_FIRST] = {KC_NO,              ALTC(185)},          // ¹
+    [NX_SUP2 - NX_FIRST] = {KC_NO,              RALT(KC_2)},         // ²
+    [NX_SUP3 - NX_FIRST] = {KC_NO,              RALT(KC_3)},         // ³
+    [NX_RSAQ - NX_FIRST] = {S(A(KC_N)),         ALTC(155)},          // ›
+    [NX_LSAQ - NX_FIRST] = {S(A(KC_B)),         ALTC(139)},          // ‹
+    [NX_CENT - NX_FIRST] = {A(KC_4),            ALTC(162)},          // ¢
+    [NX_YEN  - NX_FIRST] = {A(KC_Z),            ALTC(165)},          // ¥
+    [NX_SLQU - NX_FIRST] = {A(KC_S),            ALTC(130)},          // ‚
+    [NX_LSQU - NX_FIRST] = {A(KC_BSLS),         ALTC(145)},          // ‘
+    [NX_RSQU - NX_FIRST] = {S(A(KC_BSLS)),      ALTC(146)},          // ’
+    [NX_FORD - NX_FIRST] = {A(KC_H),            ALTC(170)},          // ª
+    [NX_MORD - NX_FIRST] = {A(KC_J),            ALTC(186)},          // º
+    [NX_MDDT - NX_FIRST] = {S(A(KC_9)),         ALTC(183)},          // ·
+    [NX_PND  - NX_FIRST] = {S(A(KC_4)),         ALTC(163)},          // £
+    [NX_CURR - NX_FIRST] = {KC_NO,              ALTC(164)},          // ¤
+    [NX_IEXL - NX_FIRST] = {A(KC_1),            ALTC(161)},          // ¡
+    [NX_IQUE - NX_FIRST] = {A(KC_MINS),         ALTC(191)},          // ¿
+    [NX_UNDO - NX_FIRST] = {G(KC_Y),            C(KC_Y)},            // Undo (German "z" is KC_Y)
+};
+// clang-format on
+
+_Static_assert(sizeof(shift_out) / sizeof(shift_out[0]) == N_LAST - N_FIRST + 1, "shift_out size");
+_Static_assert(sizeof(base_out) / sizeof(base_out[0]) == N_LAST - N_FIRST + 1, "base_out size");
+_Static_assert(sizeof(special_out) / sizeof(special_out[0]) == NX_LAST - NX_FIRST + 1, "special_out size");
+
+/* ---------- State ---------- */
+typedef union {
+    uint32_t raw;
+    struct {
+        bool qwertz : 1; // 0 (fresh EEPROM) = NEO2 default
+    };
+} user_config_t;
+
+static user_config_t user_config;
+static bool          user_config_loaded = false;
+static bool          is_mac             = true;
+static uint8_t       mod4_held          = 0;
+static bool          mod4_locked        = false;
+static uint32_t      flash_timer        = 0;
+static uint16_t      held_n[N_LAST - N_FIRST + 1];
+static uint16_t      held_x[NX_LAST - NX_FIRST + 1];
+
+static void load_user_config(void) {
+    if (!user_config_loaded) {
+        user_config.raw    = eeconfig_read_user();
+        user_config_loaded = true;
+    }
+}
+
+static inline bool neo_active(void) {
+    load_user_config();
+    return !user_config.qwertz;
+}
+
+static void reset_neo_modifiers(void) {
+    mod4_held   = 0;
+    mod4_locked = false;
+    layer_off(NEO_L3);
+    layer_off(NEO_L4);
+}
+
+static uint8_t target_base_layer(void) {
+    if (neo_active()) return is_mac ? MAC_NEO : WIN_NEO;
+    return is_mac ? MAC_QWERTZ : WIN_QWERTZ;
+}
+
+void eeconfig_init_user(void) {
+    user_config.raw    = 0;
+    user_config_loaded = true;
+    eeconfig_update_user(user_config.raw);
+}
+
+// Every default-layer change (Keychron's Mac/Win DIP handler, our toggle) passes through here:
+// derive the OS from the requested layer, then substitute the NEO or QWERTZ variant.
+layer_state_t default_layer_state_set_user(layer_state_t state) {
+    if (state & ((1UL << MAC_QWERTZ) | (1UL << MAC_NEO))) {
+        is_mac = true;
+    } else if (state & ((1UL << WIN_QWERTZ) | (1UL << WIN_NEO))) {
+        is_mac = false;
+    }
+    reset_neo_modifiers();
+    return (layer_state_t)1 << target_base_layer();
+}
+
+/* ---------- Output helpers ---------- */
+static uint16_t keypad_digit(uint8_t d) {
+    return d == 0 ? KC_KP_0 : KC_KP_1 + (d - 1);
+}
+
+static void send_altcode(uint8_t code) {
+    const bool numlock = host_keyboard_led_state().num_lock;
+    if (!numlock) tap_code(KC_NUM_LOCK);
+    register_code(KC_LALT);
+    tap_code(KC_KP_0);
+    tap_code(keypad_digit(code / 100));
+    tap_code(keypad_digit((code / 10) % 10));
+    tap_code(keypad_digit(code % 10));
+    unregister_code(KC_LALT);
+    if (!numlock) tap_code(KC_NUM_LOCK);
+}
+
+// Emit an encoded output with the user's modifiers temporarily released.
+static void tap_output(uint16_t out) {
+    if (out == KC_NO) return;
+
+    const uint8_t mods = get_mods();
+    clear_mods();
+    clear_weak_mods();
+    clear_oneshot_mods();
+    send_keyboard_report();
+
+    if (out & ALTC_FLAG) {
+        send_altcode(out & 0xFF);
+    } else if (out & DEADSP_FLAG) {
+        tap_code16(out & ~DEADSP_FLAG);
+        tap_code(KC_SPC);
+    } else {
+        tap_code16(out);
+    }
+
+    set_mods(mods);
+    send_keyboard_report();
+}
+
+static inline bool is_plain(uint16_t out) {
+    return out != KC_NO && !(out & (ALTC_FLAG | DEADSP_FLAG));
+}
+
+/* ---------- Key processing ---------- */
+bool process_record_user(uint16_t keycode, keyrecord_t *record) {
+    const bool pressed = record->event.pressed;
+
+    if (keycode >= N_FIRST && keycode <= N_LAST) {
+        const uint8_t i = keycode - N_FIRST;
+        if (pressed) {
+            const uint8_t mods = get_mods() | get_oneshot_mods();
+            if ((mods & MOD_MASK_SHIFT) && !(mods & (MOD_MASK_CTRL | MOD_MASK_ALT | MOD_MASK_GUI))) {
+                tap_output(is_mac ? shift_out[i].mac : shift_out[i].win);
+            } else {
+                held_n[i] = base_out[i];
+                register_code16(held_n[i]);
+            }
+        } else if (held_n[i]) {
+            unregister_code16(held_n[i]);
+            held_n[i] = KC_NO;
+        }
+        return false;
+    }
+
+    if (keycode >= NX_FIRST && keycode <= NX_LAST) {
+        const uint8_t i = keycode - NX_FIRST;
+        if (pressed) {
+            const uint16_t out = is_mac ? special_out[i].mac : special_out[i].win;
+            if (is_plain(out)) {
+                // Keep it held so the key auto-repeats like a normal key.
+                held_x[i] = out;
+                register_code16(out);
+            } else {
+                tap_output(out);
+            }
+        } else if (held_x[i]) {
+            unregister_code16(held_x[i]);
+            held_x[i] = KC_NO;
+        }
+        return false;
+    }
+
+    switch (keycode) {
+        case NEO_TOG:
+            if (pressed) {
+                load_user_config();
+                user_config.qwertz = !user_config.qwertz;
+                eeconfig_update_user(user_config.raw);
+                default_layer_set(default_layer_state);
+                flash_timer = timer_read32() | 1;
+            }
+            return false;
+
+        case N_MOD4:
+            if (pressed) {
+                if (++mod4_held >= 2) mod4_locked = !mod4_locked;
+                layer_on(NEO_L4);
+            } else {
+                if (mod4_held) mod4_held--;
+                if (!mod4_held && !mod4_locked) layer_off(NEO_L4);
+            }
+            return false;
+
+        case KC_LSFT:
+        case KC_RSFT:
+            // NEO convention: both Shift keys together toggle Caps Lock.
+            if (pressed && neo_active()) {
+                const uint8_t other = keycode == KC_LSFT ? MOD_BIT(KC_RSFT) : MOD_BIT(KC_LSFT);
+                if (get_mods() & other) tap_code(KC_CAPS);
+            }
+            return true;
+    }
+    return true;
+}
+
+/* ---------- LED indicator ---------- */
+#define IND_LED_ESC 0
+#define IND_LED_LIGHT 15
+#define FLASH_MS 1500
+
+static const uint8_t numpad_leds[] = {38, 39, 40, 53, 54, 55, 68, 69, 70, 78}; // 7-9, 4-6, 1-3, 0 on NEO layer 4
+static const uint8_t qwertz_leds[] = {32, 33, 34, 35, 36, 37};                 // printed Q W E R T Z
+static const uint8_t neo_leds[]    = {67, 34, 40};                             // printed N E O
+
+static RGB indicator_rgb(uint8_t hue, uint8_t sat) {
+    HSV hsv = {hue, sat, rgb_matrix_get_val()};
+    return hsv_to_rgb(hsv);
+}
+
+// Runs after Keychron's own (Bluetooth/battery/factory) indicators.
+bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
+#ifdef KC_BLUETOOTH_ENABLE
+    if (get_transport() == TRANSPORT_BLUETOOTH && battery_is_critical_low()) return true;
+#endif
+    const bool neo = neo_active();
+    const RGB  c   = neo ? indicator_rgb(132, 255) : indicator_rgb(21, 255); // cyan : orange
+
+    if (flash_timer) {
+        if (timer_elapsed32(flash_timer) < FLASH_MS) {
+            for (uint8_t i = led_min; i < led_max; i++) {
+                rgb_matrix_set_color(i, 0, 0, 0);
+            }
+            HSV hsv = {85, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
+            const RGB      g    = hsv_to_rgb(hsv);
+            const uint8_t *leds = neo ? neo_leds : qwertz_leds;
+            const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
+            for (uint8_t i = 0; i < n; i++) {
+                RGB_MATRIX_INDICATOR_SET_COLOR(leds[i], g.r, g.g, g.b);
+            }
+            return true;
+        }
+        flash_timer = 0;
+    }
+
+    RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
+    RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_LIGHT, c.r, c.g, c.b);
+
+    if (neo && mod4_locked) {
+        const RGB g = indicator_rgb(85, 255);
+        for (uint8_t i = 0; i < sizeof(numpad_leds); i++) {
+            RGB_MATRIX_INDICATOR_SET_COLOR(numpad_leds[i], g.r, g.g, g.b);
+        }
+    }
+    return true;
+}

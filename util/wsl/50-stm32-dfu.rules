@@ -1,0 +1,2 @@
+# STM32 DFU bootloader (Keychron K3 Pro) - allow plugdev members to flash
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", MODE="0660", GROUP="plugdev"
