@@ -422,8 +422,14 @@ static void update_pwm_channels(PWMDriver *pwmp) {
         }
 #    endif
     }
+    // The key row advances on the last channel of a row group, so that channel would be gated by the
+    // next key row's LEDs (e.g. a row's green stayed dark whenever the row below was all off).
+    // Keep the output enabled if either the current or the previous pass has something to show.
+    static bool last_enable_pwm_output = false;
+    bool        enable_output          = enable_pwm_output || last_enable_pwm_output;
+    last_enable_pwm_output             = enable_pwm_output;
     // Enable RGB output
-    if (enable_pwm_output) {
+    if (enable_output) {
 #    if (SN32F2XX_RGB_OUTPUT_ACTIVE_LEVEL == SN32F2XX_RGB_OUTPUT_ACTIVE_HIGH)
         gpio_write_pin_high(led_row_pins[current_row]);
 #    elif (SN32F2XX_RGB_OUTPUT_ACTIVE_LEVEL == SN32F2XX_RGB_OUTPUT_ACTIVE_LOW)
