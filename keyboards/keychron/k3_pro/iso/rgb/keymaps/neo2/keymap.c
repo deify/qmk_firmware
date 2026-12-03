@@ -6,7 +6,7 @@
  *   Mac/Win slider  : selects OS key mapping (as before)
  *   Fn + Space      : toggle NEO2 <-> QWERTZ (stored in EEPROM)
  *   Esc + light key : cyan = NEO2, orange = QWERTZ
- *   On toggle       : for 1.5 s only the N E O / Q W E R T Z keycaps glow green
+ *   On toggle       : for 1.5 s only the N E O / Q W E R T Z keycaps glow (cyan / orange)
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
  *   Both Shifts     : Caps Lock (NEO mode)
@@ -422,7 +422,7 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
             for (uint8_t i = led_min; i < led_max; i++) {
                 rgb_matrix_set_color(i, 0, 0, 0);
             }
-            HSV hsv = {85, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
+            HSV hsv = {neo ? 132 : 21, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
             const RGB      g    = hsv_to_rgb(hsv);
             const uint8_t *leds = neo ? neo_leds : qwertz_leds;
             const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
