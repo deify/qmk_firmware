@@ -12,6 +12,8 @@
  *   Layout shown    : only the N E O / Q W E R T Z keycaps glow (cyan / orange) while Fn is held,
  *                     fading 1.5 s after release
  *                     (also with the backlight switched off)
+ *   Backlight off   : over USB, Esc (and the Mod4 lock numpad) stay lit like the Caps Lock LED;
+ *                     over Bluetooth everything stays dark so the keyboard can sleep
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
  *   Both Shifts     : Caps Lock (NEO mode)
@@ -245,7 +247,7 @@ static bool          save_active        = false;
 static bool          mod4_locked        = false;
 static uint32_t      flash_timer        = 0;
 static bool          flash_active       = false;
-static bool          rgb_forced         = false; // backlight switched on (RAM only) just for the layout display
+static bool          rgb_forced         = false; // backlight is off, LEDs on in RAM only for our indicators
 
 #define FLASH_MS 1500
 
@@ -486,16 +488,19 @@ static void layout_display_housekeeping(void) {
     if (!flash_active) return;
     // Keep the layout shown while Fn is held; fade out FLASH_MS after release.
     if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN))) flash_timer = timer_read32();
-    if (layout_shown()) {
-        // Show it even with the backlight off (also re-enable if Keychron's indicators reloaded the config).
+    if (!layout_shown()) flash_active = false;
+}
+
+// With the backlight off, keep the LED driver running for our indicators: always over USB (like the
+// Caps Lock LED), over Bluetooth only during the layout display so the keyboard can still sleep.
+// Also re-applies itself when Keychron's indicators reload the (disabled) backlight config.
+static void backlight_off_housekeeping(void) {
+    if (get_transport() == TRANSPORT_USB || layout_shown()) {
         if (!rgb_matrix_is_enabled()) {
             rgb_matrix_enable_noeeprom();
             rgb_forced = true;
         }
-        return;
-    }
-    flash_active = false;
-    if (rgb_forced) {
+    } else if (rgb_forced) {
         rgb_forced = false;
         if (!indicator_is_running()) rgb_matrix_disable_noeeprom();
     }
@@ -504,6 +509,7 @@ static void layout_display_housekeeping(void) {
 void housekeeping_task_user(void) {
     os_detection_housekeeping();
     layout_display_housekeeping();
+    backlight_off_housekeeping();
     if (save_active && timer_elapsed32(save_timer) > 1000) {
         save_active = false;
         if (eeconfig_read_user() != user_config.raw) eeconfig_update_user(user_config.raw);
@@ -544,15 +550,14 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
         }
         return true;
     }
-    if (rgb_forced) { // display just ended; stay dark until the backlight is switched back off
+    if (rgb_forced) { // backlight off: only Esc (+ Mod4 lock) stay lit
         for (uint8_t i = led_min; i < led_max; i++) {
             rgb_matrix_set_color(i, 0, 0, 0);
         }
-        return true;
+    } else {
+        RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_LIGHT, c.r, c.g, c.b);
     }
-
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
-    RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_LIGHT, c.r, c.g, c.b);
 
     if (neo && mod4_locked) {
         const RGB g = indicator_rgb(85, 255);
