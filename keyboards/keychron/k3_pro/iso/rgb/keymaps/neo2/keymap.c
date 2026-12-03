@@ -30,8 +30,8 @@ enum layers {
     MAC_NEO,
     WIN_QWERTZ,
     WIN_NEO,
-    NEO_L3,
     NEO_L4,
+    NEO_L3, // above NEO_L4 so Mod3 still works while Mod4 is held/locked
     MAC_FN, // must match FN_KEY1 in config.h
     WIN_FN, // must match FN_KEY2 in config.h
 };
@@ -231,7 +231,8 @@ typedef union {
 static user_config_t user_config;
 static bool          user_config_loaded = false;
 static bool          is_mac             = true;
-static uint8_t       mod4_held          = 0;
+static uint8_t       mod4_held          = 0; // bit 0 = left Mod4 (<), bit 1 = right Mod4
+static uint32_t      save_timer         = 0;
 static bool          mod4_locked        = false;
 static uint32_t      flash_timer        = 0;
 static uint16_t      held_n[N_LAST - N_FIRST + 1];
@@ -264,6 +265,7 @@ static uint8_t target_base_layer(void) {
 void eeconfig_init_user(void) {
     user_config.raw    = 0;
     user_config_loaded = true;
+    save_timer         = 0;
     eeconfig_update_user(user_config.raw);
 }
 
@@ -367,18 +369,21 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             if (pressed) {
                 load_user_config();
                 user_config.qwertz = !user_config.qwertz;
-                eeconfig_update_user(user_config.raw);
                 default_layer_set(default_layer_state);
+                // Persist later so a (possibly slow) flash write never delays the switch.
+                save_timer = timer_read32() | 1;
                 flash_timer = timer_read32() | 1;
             }
             return false;
 
         case N_MOD4:
             if (pressed) {
-                if (++mod4_held >= 2) mod4_locked = !mod4_locked;
+                // Lock only when both physical Mod4 keys are down at the same time.
+                mod4_held |= record->event.key.col < 7 ? 1 : 2;
+                if (mod4_held == 3) mod4_locked = !mod4_locked;
                 layer_on(NEO_L4);
             } else {
-                if (mod4_held) mod4_held--;
+                mod4_held &= ~(record->event.key.col < 7 ? 1 : 2);
                 if (!mod4_held && !mod4_locked) layer_off(NEO_L4);
             }
             return false;
@@ -393,6 +398,13 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
             return true;
     }
     return true;
+}
+
+void housekeeping_task_user(void) {
+    if (save_timer && timer_elapsed32(save_timer) > 1000) {
+        save_timer = 0;
+        if (eeconfig_read_user() != user_config.raw) eeconfig_update_user(user_config.raw);
+    }
 }
 
 /* ---------- LED indicator ---------- */
