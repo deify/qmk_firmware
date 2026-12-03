@@ -497,6 +497,8 @@ static void layout_display_housekeeping(void) {
 static void backlight_off_housekeeping(void) {
     if (get_transport() == TRANSPORT_USB || layout_shown()) {
         if (!rgb_matrix_is_enabled()) {
+            // Persist the pending "off" now; QMK's deferred flush would otherwise save our RAM-only "on".
+            eeconfig_update_rgb_matrix();
             rgb_matrix_enable_noeeprom();
             rgb_forced = true;
         }
