@@ -17,7 +17,8 @@
  *   Fn1             : functions as printed on the keycaps (number row, Q/W/E, P/Ue/+);
  *                     Fn1 + Q/W/E: Bluetooth profile (hold 3 s to pair), Fn1 + B: battery level
  *                     Fn1 + Tab/Caps: next/prev effect, R/F: hue, T/G: saturation, Z/H: speed,
- *                     O: screenshot, light key: backlight on/off
+ *                     O: screenshot, light key: backlight on/off,
+ *                     5/6 and Left/Right: backlight darker/brighter, Up/Down: effect speed
  *   Fn2 + 1..=      : F1..F12, Fn2 + Backspace: bootloader
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
@@ -115,18 +116,18 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  _______,  _______,  _______),
 
 [MAC_FN] = LAYOUT_iso(
-     N_CIRC,   KC_BRIU,  KC_BRID,  KC_MCTL,  KC_LPAD,  UG_VALU,  UG_VALD,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
+     N_CIRC,   KC_BRIU,  KC_BRID,  KC_MCTL,  KC_LPAD,  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
      UG_NEXT,  BT_PRF1,  BT_PRF2,  BT_PRF3,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  SGUI(KC_4),KC_INS,   KC_DEL,   KC_END,   _______,  KC_END,
      UG_PREV,  _______,  _______,  _______,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
-     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
-     _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______,  _______,  _______),
+     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  UG_SPDU,  _______,
+     _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  UG_VALD,  UG_SPDD,  UG_VALU),
 
 [WIN_FN] = LAYOUT_iso(
-     N_CIRC,   KC_BRIU,  KC_BRID,  G(KC_TAB),G(KC_E),  UG_VALU,  UG_VALD,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
+     N_CIRC,   KC_BRIU,  KC_BRID,  G(KC_TAB),G(KC_E),  UG_VALD,  UG_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  KC_DEL,   UG_TOGG,
      UG_NEXT,  BT_PRF1,  BT_PRF2,  BT_PRF3,  UG_HUEU,  UG_SATU,  UG_SPDU,  _______,  _______,  KC_PSCR,  KC_INS,   KC_DEL,   KC_END,   _______,  KC_END,
      UG_PREV,  _______,  _______,  _______,  UG_HUED,  UG_SATD,  UG_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
-     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
-     _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______,  _______,  _______),
+     _______,  _______,  _______,  _______,  _______,  _______,  KC_BT_BAT,NK_TOGG,  _______,  _______,  _______,  _______,  _______,  UG_SPDU,  _______,
+     _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  UG_VALD,  UG_SPDD,  UG_VALU),
 
 [FN2] = LAYOUT_iso(
      N_CIRC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   QK_BOOT,  UG_TOGG,
