@@ -11,6 +11,7 @@
  *   Esc + light key : cyan = NEO2, orange = QWERTZ
  *   Layout shown    : only the N E O / Q W E R T Z keycaps glow (cyan / orange) while Fn is held,
  *                     fading 1.5 s after release
+ *                     (also with the backlight switched off)
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
  *   Both Shifts     : Caps Lock (NEO mode)
@@ -24,6 +25,7 @@
 #include QMK_KEYBOARD_H
 #include "lpm.h"
 #include "transport.h"
+#include "indicator.h"
 #ifdef KC_BLUETOOTH_ENABLE
 #    include "transport.h"
 #    include "battery.h"
@@ -243,6 +245,7 @@ static bool          save_active        = false;
 static bool          mod4_locked        = false;
 static uint32_t      flash_timer        = 0;
 static bool          flash_active       = false;
+static bool          rgb_forced         = false; // backlight switched on (RAM only) just for the layout display
 
 #define FLASH_MS 1500
 
@@ -349,6 +352,15 @@ static inline bool is_plain(uint16_t out) {
 bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     const bool pressed = record->event.pressed;
 
+    // A backlight key while the backlight is only forced on for the layout display: hand it to the user.
+    if (pressed && rgb_forced && (IS_UNDERGLOW_KEYCODE(keycode) || IS_RGB_MATRIX_KEYCODE(keycode))) {
+        rgb_forced = false;
+        if (keycode == UG_TOGG || keycode == RM_TOGG) {
+            rgb_matrix_enable(); // user wanted it on; it only looked on because of the display
+            return false;
+        }
+    }
+
     if (keycode >= N_FIRST && keycode <= N_LAST) {
         const uint8_t i = keycode - N_FIRST;
         if (pressed) {
@@ -388,7 +400,7 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
         case NEO_TOG:
             if (pressed) {
                 // First press only shows the current layout; presses while it is shown switch it.
-                if (layout_shown() || !rgb_matrix_is_enabled()) {
+                if (layout_shown()) {
                     load_user_config();
                     user_config.qwertz = !user_config.qwertz;
                     default_layer_set(default_layer_state);
@@ -470,8 +482,28 @@ static void os_detection_housekeeping(void) {
     }
 }
 
+static void layout_display_housekeeping(void) {
+    if (!flash_active) return;
+    // Keep the layout shown while Fn is held; fade out FLASH_MS after release.
+    if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN))) flash_timer = timer_read32();
+    if (layout_shown()) {
+        // Show it even with the backlight off (also re-enable if Keychron's indicators reloaded the config).
+        if (!rgb_matrix_is_enabled()) {
+            rgb_matrix_enable_noeeprom();
+            rgb_forced = true;
+        }
+        return;
+    }
+    flash_active = false;
+    if (rgb_forced) {
+        rgb_forced = false;
+        if (!indicator_is_running()) rgb_matrix_disable_noeeprom();
+    }
+}
+
 void housekeeping_task_user(void) {
     os_detection_housekeeping();
+    layout_display_housekeeping();
     if (save_active && timer_elapsed32(save_timer) > 1000) {
         save_active = false;
         if (eeconfig_read_user() != user_config.raw) eeconfig_update_user(user_config.raw);
@@ -499,10 +531,6 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     const bool neo = neo_active();
     const RGB  c   = neo ? indicator_rgb(132, 255) : indicator_rgb(21, 255); // cyan : orange
 
-    if (flash_active) {
-        // Keep the layout shown while Fn is held; fade out FLASH_MS after release.
-        if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN))) flash_timer = timer_read32();
-    }
     if (layout_shown()) {
         for (uint8_t i = led_min; i < led_max; i++) {
             rgb_matrix_set_color(i, 0, 0, 0);
@@ -516,7 +544,12 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
         }
         return true;
     }
-    flash_active = false;
+    if (rgb_forced) { // display just ended; stay dark until the backlight is switched back off
+        for (uint8_t i = led_min; i < led_max; i++) {
+            rgb_matrix_set_color(i, 0, 0, 0);
+        }
+        return true;
+    }
 
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_LIGHT, c.r, c.g, c.b);
