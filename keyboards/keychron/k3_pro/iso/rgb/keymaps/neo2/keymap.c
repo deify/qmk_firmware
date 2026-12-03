@@ -3,7 +3,9 @@
  * Host OS keyboard layout must be "German" (Windows: Deutsch, macOS: Deutsch).
  * The firmware translates NEO2 layers 1-4 into German-QWERTZ key presses.
  *
- *   Mac/Win slider  : selects OS key mapping (as before)
+ *   Mac/Win slider  : selects OS key mapping. Over USB the host OS is auto-detected instead;
+ *                     moving the slider overrides the detection until the cable is replugged.
+ *                     Bluetooth always follows the slider.
  *   Fn + Space      : first press shows the active layout, further presses toggle NEO2 <-> QWERTZ
  *                     (stored in EEPROM)
  *   Esc + light key : cyan = NEO2, orange = QWERTZ
@@ -20,6 +22,8 @@
  */
 
 #include QMK_KEYBOARD_H
+#include "lpm.h"
+#include "transport.h"
 #ifdef KC_BLUETOOTH_ENABLE
 #    include "transport.h"
 #    include "battery.h"
@@ -242,6 +246,11 @@ static bool          flash_active       = false;
 
 #define FLASH_MS 1500
 
+// USB host OS auto-detection; the slider overrides it until the USB session ends.
+static bool os_auto     = false;
+static bool auto_mac    = false;
+static bool os_override = false;
+
 static inline bool layout_shown(void) {
     return flash_active && timer_elapsed32(flash_timer) < FLASH_MS;
 }
@@ -287,6 +296,7 @@ layer_state_t default_layer_state_set_user(layer_state_t state) {
     } else if (state & ((1UL << WIN_QWERTZ) | (1UL << WIN_NEO))) {
         is_mac = false;
     }
+    if (os_auto) is_mac = auto_mac;
     reset_neo_modifiers();
     return (layer_state_t)1 << target_base_layer();
 }
@@ -415,7 +425,53 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     return true;
 }
 
+bool process_detected_host_os_user(os_variant_t os) {
+    if (os == OS_UNSURE || os_override || get_transport() != TRANSPORT_USB) return true;
+    os_auto  = true;
+    auto_mac = (os == OS_MACOS || os == OS_IOS);
+    default_layer_set(default_layer_state);
+    return true;
+}
+
+static bool slider_mac(void) {
+    static const pin_t dip_pins[] = DIP_SWITCH_PINS;
+    return !gpio_read_pin(dip_pins[0]); // matches Keychron's DIP handler: active (low) = Mac
+}
+
+static void apply_slider(void) {
+    os_auto = false;
+    default_layer_set((layer_state_t)1 << (slider_mac() ? MAC_QWERTZ : WIN_QWERTZ));
+}
+
+static void os_detection_housekeeping(void) {
+    static bool initialized = false, last_slider, last_usb_link;
+    const bool  slider   = slider_mac();
+    const bool  usb_link = get_transport() == TRANSPORT_USB && usb_power_connected();
+
+    if (!initialized) {
+        initialized   = true;
+        last_slider   = slider;
+        last_usb_link = usb_link;
+        return;
+    }
+    if (slider != last_slider) {
+        last_slider = slider;
+        os_override = true;
+        apply_slider();
+    }
+    if (usb_link != last_usb_link) {
+        last_usb_link = usb_link;
+        if (!usb_link) {
+            // Session over: forget detection + override; next enumeration detects from scratch.
+            erase_wlength_data();
+            os_override = false;
+            apply_slider();
+        }
+    }
+}
+
 void housekeeping_task_user(void) {
+    os_detection_housekeeping();
     if (save_active && timer_elapsed32(save_timer) > 1000) {
         save_active = false;
         if (eeconfig_read_user() != user_config.raw) eeconfig_update_user(user_config.raw);
