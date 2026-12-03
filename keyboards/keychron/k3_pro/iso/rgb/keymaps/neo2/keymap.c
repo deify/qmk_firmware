@@ -4,9 +4,11 @@
  * The firmware translates NEO2 layers 1-4 into German-QWERTZ key presses.
  *
  *   Mac/Win slider  : selects OS key mapping (as before)
- *   Fn + Space      : toggle NEO2 <-> QWERTZ (stored in EEPROM)
+ *   Fn + Space      : first press shows the active layout, further presses toggle NEO2 <-> QWERTZ
+ *                     (stored in EEPROM)
  *   Esc + light key : cyan = NEO2, orange = QWERTZ
- *   On toggle       : for 1.5 s only the N E O / Q W E R T Z keycaps glow (cyan / orange)
+ *   Layout shown    : only the N E O / Q W E R T Z keycaps glow (cyan / orange) while Fn is held,
+ *                     fading 1.5 s after release
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
  *   Both Shifts     : Caps Lock (NEO mode)
@@ -233,8 +235,16 @@ static bool          user_config_loaded = false;
 static bool          is_mac             = true;
 static uint8_t       mod4_held          = 0; // bit 0 = left Mod4 (<), bit 1 = right Mod4
 static uint32_t      save_timer         = 0;
+static bool          save_active        = false;
 static bool          mod4_locked        = false;
 static uint32_t      flash_timer        = 0;
+static bool          flash_active       = false;
+
+#define FLASH_MS 1500
+
+static inline bool layout_shown(void) {
+    return flash_active && timer_elapsed32(flash_timer) < FLASH_MS;
+}
 static uint16_t      held_n[N_LAST - N_FIRST + 1];
 static uint16_t      held_x[NX_LAST - NX_FIRST + 1];
 
@@ -265,7 +275,7 @@ static uint8_t target_base_layer(void) {
 void eeconfig_init_user(void) {
     user_config.raw    = 0;
     user_config_loaded = true;
-    save_timer         = 0;
+    save_active        = false;
     eeconfig_update_user(user_config.raw);
 }
 
@@ -367,12 +377,17 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     switch (keycode) {
         case NEO_TOG:
             if (pressed) {
-                load_user_config();
-                user_config.qwertz = !user_config.qwertz;
-                default_layer_set(default_layer_state);
-                // Persist later so a (possibly slow) flash write never delays the switch.
-                save_timer = timer_read32() | 1;
-                flash_timer = timer_read32() | 1;
+                // First press only shows the current layout; presses while it is shown switch it.
+                if (layout_shown() || !rgb_matrix_is_enabled()) {
+                    load_user_config();
+                    user_config.qwertz = !user_config.qwertz;
+                    default_layer_set(default_layer_state);
+                    // Persist later so a (possibly slow) flash write never delays the switch.
+                    save_timer  = timer_read32();
+                    save_active = true;
+                }
+                flash_timer  = timer_read32();
+                flash_active = true;
             }
             return false;
 
@@ -401,8 +416,8 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
 }
 
 void housekeeping_task_user(void) {
-    if (save_timer && timer_elapsed32(save_timer) > 1000) {
-        save_timer = 0;
+    if (save_active && timer_elapsed32(save_timer) > 1000) {
+        save_active = false;
         if (eeconfig_read_user() != user_config.raw) eeconfig_update_user(user_config.raw);
     }
 }
@@ -410,7 +425,6 @@ void housekeeping_task_user(void) {
 /* ---------- LED indicator ---------- */
 #define IND_LED_ESC 0
 #define IND_LED_LIGHT 15
-#define FLASH_MS 1500
 
 static const uint8_t numpad_leds[] = {38, 39, 40, 53, 54, 55, 68, 69, 70, 78}; // 7-9, 4-6, 1-3, 0 on NEO layer 4
 static const uint8_t qwertz_leds[] = {32, 33, 34, 35, 36, 37};                 // printed Q W E R T Z
@@ -429,22 +443,24 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     const bool neo = neo_active();
     const RGB  c   = neo ? indicator_rgb(132, 255) : indicator_rgb(21, 255); // cyan : orange
 
-    if (flash_timer) {
-        if (timer_elapsed32(flash_timer) < FLASH_MS) {
-            for (uint8_t i = led_min; i < led_max; i++) {
-                rgb_matrix_set_color(i, 0, 0, 0);
-            }
-            HSV hsv = {neo ? 132 : 21, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
-            const RGB      g    = hsv_to_rgb(hsv);
-            const uint8_t *leds = neo ? neo_leds : qwertz_leds;
-            const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
-            for (uint8_t i = 0; i < n; i++) {
-                RGB_MATRIX_INDICATOR_SET_COLOR(leds[i], g.r, g.g, g.b);
-            }
-            return true;
-        }
-        flash_timer = 0;
+    if (flash_active) {
+        // Keep the layout shown while Fn is held; fade out FLASH_MS after release.
+        if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN))) flash_timer = timer_read32();
     }
+    if (layout_shown()) {
+        for (uint8_t i = led_min; i < led_max; i++) {
+            rgb_matrix_set_color(i, 0, 0, 0);
+        }
+        HSV hsv = {neo ? 132 : 21, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
+        const RGB      g    = hsv_to_rgb(hsv);
+        const uint8_t *leds = neo ? neo_leds : qwertz_leds;
+        const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
+        for (uint8_t i = 0; i < n; i++) {
+            RGB_MATRIX_INDICATOR_SET_COLOR(leds[i], g.r, g.g, g.b);
+        }
+        return true;
+    }
+    flash_active = false;
 
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_LIGHT, c.r, c.g, c.b);
