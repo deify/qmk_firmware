@@ -549,28 +549,22 @@ static const uint8_t numpad_leds[] = {22, 23, 24, 36, 37, 38, 52, 53, 54, 62}; /
 static const uint8_t qwertz_leds[] = {16, 17, 18, 19, 20, 21};                 // printed Q W E R T Z
 static const uint8_t neo_leds[]    = {51, 18, 24};                             // printed N E O
 
-// The K6's green channel drops out at reduced PWM duty (dimmed keys lose green, so cyan/orange
-// turn blue/red). The indicators are therefore always drawn at full intensity.
-#ifndef IND_COLOR_NEO
-#    define IND_COLOR_NEO {0, 255, 255} // cyan
-#endif
-#ifndef IND_COLOR_QWERTZ
-#    define IND_COLOR_QWERTZ {255, 128, 0} // orange
-#endif
-#ifndef IND_COLOR_MOD4
-#    define IND_COLOR_MOD4 {0, 255, 0} // green
-#endif
+static rgb_t indicator_rgb(uint8_t hue, uint8_t sat) {
+    hsv_t hsv = {hue, sat, rgb_matrix_get_val()};
+    return hsv_to_rgb(hsv);
+}
 
 // Runs before the board's Bluetooth pairing/battery indicators, which draw on top.
 bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     const bool  neo = neo_active();
-    const rgb_t c   = neo ? (rgb_t)IND_COLOR_NEO : (rgb_t)IND_COLOR_QWERTZ;
+    const rgb_t c   = neo ? indicator_rgb(132, 255) : indicator_rgb(21, 255); // cyan : orange
 
     if (layout_shown()) {
         for (uint8_t i = led_min; i < led_max; i++) {
             rgb_matrix_set_color(i, 0, 0, 0);
         }
-        const rgb_t    g    = c;
+        hsv_t          hsv  = {neo ? 132 : 21, 255, rgb_matrix_get_val() ? rgb_matrix_get_val() : RGB_MATRIX_MAXIMUM_BRIGHTNESS};
+        const rgb_t    g    = hsv_to_rgb(hsv);
         const uint8_t *leds = neo ? neo_leds : qwertz_leds;
         const uint8_t  n    = neo ? sizeof(neo_leds) : sizeof(qwertz_leds);
         for (uint8_t i = 0; i < n; i++) {
@@ -588,7 +582,7 @@ bool rgb_matrix_indicators_advanced_user(uint8_t led_min, uint8_t led_max) {
     RGB_MATRIX_INDICATOR_SET_COLOR(IND_LED_ESC, c.r, c.g, c.b);
 
     if (neo && mod4_locked) {
-        const rgb_t g = IND_COLOR_MOD4;
+        const rgb_t g = indicator_rgb(85, 255);
         for (uint8_t i = 0; i < sizeof(numpad_leds); i++) {
             RGB_MATRIX_INDICATOR_SET_COLOR(numpad_leds[i], g.r, g.g, g.b);
         }
