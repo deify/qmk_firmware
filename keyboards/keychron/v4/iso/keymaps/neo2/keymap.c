@@ -12,11 +12,11 @@
  *                     fading 1.5 s after release (also with the backlight switched off)
  *   Backlight off   : Esc (and the Mod4 lock numpad) stay lit like the Caps Lock LED
  *   Fn + Esc        : ^ (the V4 has no separate ^ key)
- *   Fn1             : stock V4 functions (number row: brightness, Mission Control/Task View,
- *                     Launchpad/Explorer, backlight, media, volume; Tab/Caps + Q..T/A..F: backlight
- *                     effects; P/Ue/+ and Oe/Ae: Ins/PgUp/Home, PgDn/End; K and M , . : arrows;
- *                     - : Del; N: NKRO)
- *   Fn2 + 1..=      : F1..F12, Fn2 + Backspace: bootloader
+ *   Fn1 + 1..=      : F1..F12 (the V4 has no F-key row)
+ *   Fn1             : stock V4 functions otherwise (Tab/Caps + Q..T/A..F: backlight effects;
+ *                     P/Ue/+ and Oe/Ae: Ins/PgUp/Home, PgDn/End; K and M , . : arrows; - : Del; N: NKRO)
+ *   Fn2 + 1..=      : the stock Fn1 number row (brightness, Mission Control/Task View,
+ *                     Launchpad/Explorer, backlight, media, volume), Fn2 + Backspace: bootloader
  *   Caps / #        : Mod3 (NEO layer 3, symbols)
  *   < / right Alt   : Mod4 (NEO layer 4, navigation + numpad); both together lock it
  *   Both Shifts     : Caps Lock (NEO mode)
@@ -43,7 +43,8 @@ enum layers {
     NEO_L3, // above NEO_L4 so Mod3 still works while Mod4 is held/locked
     MAC_FN,
     WIN_FN,
-    FN2,
+    MAC_FN2,
+    WIN_FN2,
 };
 
 enum custom_keycodes {
@@ -71,14 +72,14 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      KC_TAB,   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,     KC_LBRC,  KC_RBRC,
      KC_CAPS,  KC_A,     KC_S,     KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,  KC_QUOT,  KC_NUHS,  KC_ENT,
      KC_LSFT,  KC_NUBS,  KC_Z,     KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,   KC_SLSH,            KC_RSFT,
-     KC_LCTL,  KC_LALT,  KC_LGUI,                      KC_SPC,                                 KC_RGUI, MO(MAC_FN),MO(FN2),  KC_RCTL),
+     KC_LCTL,  KC_LALT,  KC_LGUI,                      KC_SPC,                                 KC_RGUI, MO(MAC_FN),MO(MAC_FN2), KC_RCTL),
 
 [WIN_QWERTZ] = LAYOUT_60_iso(
      KC_ESC,   KC_1,     KC_2,     KC_3,     KC_4,     KC_5,     KC_6,     KC_7,     KC_8,     KC_9,     KC_0,     KC_MINS,  KC_EQL,   KC_BSPC,
      KC_TAB,   KC_Q,     KC_W,     KC_E,     KC_R,     KC_T,     KC_Y,     KC_U,     KC_I,     KC_O,     KC_P,     KC_LBRC,  KC_RBRC,
      KC_CAPS,  KC_A,     KC_S,     KC_D,     KC_F,     KC_G,     KC_H,     KC_J,     KC_K,     KC_L,     KC_SCLN,  KC_QUOT,  KC_NUHS,  KC_ENT,
      KC_LSFT,  KC_NUBS,  KC_Z,     KC_X,     KC_C,     KC_V,     KC_B,     KC_N,     KC_M,     KC_COMM,  KC_DOT,   KC_SLSH,            KC_RSFT,
-     KC_LCTL,  KC_LGUI,  KC_LALT,                      KC_SPC,                                 KC_RALT, MO(WIN_FN),MO(FN2),  KC_RCTL),
+     KC_LCTL,  KC_LGUI,  KC_LALT,                      KC_SPC,                                 KC_RALT, MO(WIN_FN),MO(WIN_FN2), KC_RCTL),
 
 /* NEO2 layer 1 expressed as German-QWERTZ keycodes (e.g. NEO "z" = KC_Y, "ü" = KC_LBRC) */
 [MAC_NEO] = LAYOUT_60_iso(
@@ -86,14 +87,14 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      KC_TAB,   KC_X,     KC_V,     KC_L,     KC_C,     KC_W,     KC_K,     KC_H,     KC_G,     KC_F,     KC_Q,     N_SS,     N_ACUT,
      MO(NEO_L3),KC_U,    KC_I,     KC_A,     KC_E,     KC_O,     KC_S,     KC_N,     KC_R,     KC_T,     KC_D,     KC_Z,     MO(NEO_L3),KC_ENT,
      KC_LSFT,  N_MOD4,   KC_LBRC,  KC_SCLN,  KC_QUOT,  KC_P,     KC_Y,     KC_B,     KC_M,     N_COMM,   N_DOT,    KC_J,               KC_RSFT,
-     KC_LCTL,  KC_LALT,  KC_LGUI,                      KC_SPC,                                 N_MOD4,  MO(MAC_FN),MO(FN2),  KC_RCTL),
+     KC_LCTL,  KC_LALT,  KC_LGUI,                      KC_SPC,                                 N_MOD4,  MO(MAC_FN),MO(MAC_FN2), KC_RCTL),
 
 [WIN_NEO] = LAYOUT_60_iso(
      KC_ESC,   N_1,      N_2,      N_3,      N_4,      N_5,      N_6,      N_7,      N_8,      N_9,      N_0,      N_MINS,   N_GRV,    KC_BSPC,
      KC_TAB,   KC_X,     KC_V,     KC_L,     KC_C,     KC_W,     KC_K,     KC_H,     KC_G,     KC_F,     KC_Q,     N_SS,     N_ACUT,
      MO(NEO_L3),KC_U,    KC_I,     KC_A,     KC_E,     KC_O,     KC_S,     KC_N,     KC_R,     KC_T,     KC_D,     KC_Z,     MO(NEO_L3),KC_ENT,
      KC_LSFT,  N_MOD4,   KC_LBRC,  KC_SCLN,  KC_QUOT,  KC_P,     KC_Y,     KC_B,     KC_M,     N_COMM,   N_DOT,    KC_J,               KC_RSFT,
-     KC_LCTL,  KC_LGUI,  KC_LALT,                      KC_SPC,                                 N_MOD4,  MO(WIN_FN),MO(FN2),  KC_RCTL),
+     KC_LCTL,  KC_LGUI,  KC_LALT,                      KC_SPC,                                 N_MOD4,  MO(WIN_FN),MO(WIN_FN2), KC_RCTL),
 
 /* NEO2 layer 4 (Mod4): navigation left, number block right, Space = 0 */
 [NEO_L4] = LAYOUT_60_iso(
@@ -111,23 +112,31 @@ const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
      _______,  _______,  KC_BSLS,  S(KC_4),  NX_PIPE,  NX_TILD,  NX_GRV,   KC_RBRC,  S(KC_5),  S(KC_2),  S(KC_BSLS),S(KC_COMM),         _______,
      _______,  _______,  _______,                      _______,                                _______,  _______,  _______,  _______),
 
-/* Stock V4 Fn layers (as printed on the keycaps) + Fn+Esc = ^ and Fn+Space = layout toggle */
+/* Stock V4 Fn layers, but Fn1 + number row = F1..F12 and the stock Fn1 number row moved to Fn2;
+ * Fn+Esc = ^ and Fn+Space = layout toggle */
 [MAC_FN] = LAYOUT_60_iso(
-     N_CIRC,   KC_BRID,  KC_BRIU,  KC_MCTL,  KC_LPAD,  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  RM_NEXT,
+     N_CIRC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   RM_NEXT,
      RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  _______,  _______,  KC_INS,   KC_PGUP,  KC_HOME,
      _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  KC_UP,    _______,  KC_PGDN,  KC_END,   _______,  _______,
      _______,  _______,  _______,  _______,  _______,  _______,  _______,  NK_TOGG,  KC_LEFT,  KC_DOWN,  KC_RGHT,  KC_DEL,             _______,
      _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______),
 
 [WIN_FN] = LAYOUT_60_iso(
-     N_CIRC,   KC_BRID,  KC_BRIU,  G(KC_TAB),G(KC_E),  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  RM_NEXT,
+     N_CIRC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   RM_NEXT,
      RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  KC_APP,   KC_SCRL,  KC_INS,   KC_PGUP,  KC_HOME,
      _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  KC_UP,    KC_PSCR,  KC_PGDN,  KC_END,   _______,  _______,
      _______,  _______,  _______,  _______,  _______,  _______,  _______,  NK_TOGG,  KC_LEFT,  KC_DOWN,  KC_RGHT,  KC_DEL,             _______,
      _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______),
 
-[FN2] = LAYOUT_60_iso(
-     N_CIRC,   KC_F1,    KC_F2,    KC_F3,    KC_F4,    KC_F5,    KC_F6,    KC_F7,    KC_F8,    KC_F9,    KC_F10,   KC_F11,   KC_F12,   QK_BOOT,
+[MAC_FN2] = LAYOUT_60_iso(
+     N_CIRC,   KC_BRID,  KC_BRIU,  KC_MCTL,  KC_LPAD,  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  QK_BOOT,
+     RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+     _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
+     _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
+     _______,  _______,  _______,                      NEO_TOG,                                _______,  _______,  _______,  _______),
+
+[WIN_FN2] = LAYOUT_60_iso(
+     N_CIRC,   KC_BRID,  KC_BRIU,  G(KC_TAB),G(KC_E),  RM_VALD,  RM_VALU,  KC_MPRV,  KC_MPLY,  KC_MNXT,  KC_MUTE,  KC_VOLD,  KC_VOLU,  QK_BOOT,
      RM_TOGG,  RM_NEXT,  RM_VALU,  RM_HUEU,  RM_SATU,  RM_SPDU,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
      _______,  RM_PREV,  RM_VALD,  RM_HUED,  RM_SATD,  RM_SPDD,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,
      _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,  _______,            _______,
@@ -517,7 +526,7 @@ static void os_detection_housekeeping(void) {
 static void layout_display_housekeeping(void) {
     if (!flash_active) return;
     // Keep the layout shown while Fn is held; fade out FLASH_MS after release.
-    if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN) | ((layer_state_t)1 << FN2))) flash_timer = timer_read32();
+    if (layer_state & (((layer_state_t)1 << MAC_FN) | ((layer_state_t)1 << WIN_FN) | ((layer_state_t)1 << MAC_FN2) | ((layer_state_t)1 << WIN_FN2))) flash_timer = timer_read32();
     if (!layout_shown()) flash_active = false;
 }
 
