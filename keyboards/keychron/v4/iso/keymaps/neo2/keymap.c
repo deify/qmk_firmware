@@ -356,7 +356,15 @@ bool process_record_user(uint16_t keycode, keyrecord_t *record) {
     const bool pressed = record->event.pressed;
 
     // A backlight key while the backlight is only forced on for our indicators: hand it to the user.
-    if (pressed && rgb_forced && (IS_UNDERGLOW_KEYCODE(keycode) || IS_RGB_MATRIX_KEYCODE(keycode))) {
+    // Act on the same edge QMK does: UG_* on press, RM_* on release (unless RGB_TRIGGER_ON_KEYDOWN),
+    // otherwise QMK's own toggle on the other edge would switch it straight back off.
+#ifdef RGB_TRIGGER_ON_KEYDOWN
+    const bool rm_edge = pressed;
+#else
+    const bool rm_edge = !pressed;
+#endif
+    const bool rgb_edge = IS_UNDERGLOW_KEYCODE(keycode) ? pressed : (IS_RGB_MATRIX_KEYCODE(keycode) && rm_edge);
+    if (rgb_edge && rgb_forced) {
         rgb_forced = false;
         if (keycode == UG_TOGG || keycode == RM_TOGG) {
             rgb_matrix_enable(); // user wanted it on; it only looked on because of the indicators
