@@ -1,0 +1,8 @@
+{
+    "bluetooth": {
+        "driver": "custom"
+    },
+    "features": {
+        "bluetooth": true
+    }
+}
